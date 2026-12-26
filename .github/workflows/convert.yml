@@ -1,0 +1,26 @@
+name: Convert
+on:
+  push:
+    paths: ['input/**']
+permissions:
+  contents: write
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install "markitdown[pdf,docx,xlsx]"
+      - run: |
+          mkdir -p output
+          shopt -s nullglob nocaseglob
+          for f in input/*.{pdf,docx,xlsx}; do
+            markitdown "$f" -o "output/$(basename "$f").md"
+          done
+      - run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add -A output
+          git diff --cached --quiet || (git commit -m "Converted" && git push)
